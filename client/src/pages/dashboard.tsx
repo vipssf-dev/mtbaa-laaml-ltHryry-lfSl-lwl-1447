@@ -521,7 +521,6 @@ function TeacherReportCard({ teacher }: { teacher: Teacher }) {
                 <SelectContent>
                   <SelectItem value="term1">الفصل الدراسي الأول</SelectItem>
                   <SelectItem value="term2">الفصل الدراسي الثاني</SelectItem>
-                  <SelectItem value="term3">الفصل الدراسي الثالث</SelectItem>
                 </SelectContent>
               </Select>
             </div>
