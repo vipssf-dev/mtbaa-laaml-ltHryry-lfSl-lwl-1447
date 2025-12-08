@@ -106,11 +106,27 @@ export default function Dashboard() {
     setActiveTeacherName("all"); // Reset teacher filter when sheet changes
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans" dir="rtl">
       
-      {/* Top Navigation */}
-      <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm">
+      {/* Print Only Header */}
+      <div className="print-only-header hidden">
+        <div className="text-right">
+          <h1 className="text-2xl font-bold text-black">تقرير متابعة الأعمال الكتابية</h1>
+          <p className="text-sm text-gray-600">الفصل الدراسي الأول 1447 هـ</p>
+        </div>
+        <div className="text-left">
+          <p className="text-sm font-bold">مدرسة الرياض الابتدائية</p>
+          <p className="text-xs text-gray-500">تاريخ التقرير: {format(new Date(), 'yyyy/MM/dd')}</p>
+        </div>
+      </div>
+
+      {/* Top Navigation - Hidden in Print */}
+      <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm print:hidden">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
             <School className="w-6 h-6" />
@@ -151,14 +167,14 @@ export default function Dashboard() {
       <main className="flex-1 p-6 md:p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto space-y-8">
           
-          {/* Header Controls */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          {/* Header Controls - Hidden in Print */}
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
             <div>
               <h2 className="text-2xl font-bold text-gray-900 mb-1">التقارير التفصيلية</h2>
               <p className="text-sm text-gray-500">عرض متابعة الأعمال لجميع التخصصات والمعلمين</p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" className="gap-2 bg-white">
+              <Button variant="outline" className="gap-2 bg-white" onClick={handlePrint}>
                 <Printer className="w-4 h-4" />
                 طباعة
               </Button>
@@ -169,8 +185,8 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Department Selector (Tabs) */}
-          <div className="space-y-4">
+          {/* Department Selector (Tabs) - Hidden in Print */}
+          <div className="space-y-4 print:hidden">
              <label className="text-sm font-medium text-gray-700 block">اختر التخصص / القسم:</label>
              <ScrollArea className="w-full whitespace-nowrap pb-2">
                 <div className="flex space-x-2 space-x-reverse">
@@ -208,8 +224,8 @@ export default function Dashboard() {
           {currentSheet && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               
-              {/* Teacher Filter */}
-              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between gap-4">
+              {/* Teacher Filter - Hidden in Print */}
+              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between gap-4 print:hidden">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2 text-gray-500">
                     <User className="w-5 h-5" />
@@ -264,7 +280,7 @@ export default function Dashboard() {
               </div>
 
               {/* Teachers Grid */}
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 print:block print:gap-0">
                 {filteredTeachers.map((teacher, idx) => (
                   <TeacherReportCard key={`${teacher.name}-${idx}`} teacher={teacher} />
                 ))}
@@ -291,7 +307,7 @@ function TeacherReportCard({ teacher }: { teacher: Teacher }) {
   if (validStudents.length === 0) return null;
 
   return (
-    <Card className="border-none shadow-md overflow-hidden flex flex-col h-full ring-1 ring-black/5">
+    <Card className="teacher-card border-none shadow-md overflow-hidden flex flex-col h-full ring-1 ring-black/5">
       <div className="bg-gradient-to-l from-primary/5 to-transparent border-b border-primary/10 p-5 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm ring-2 ring-white">

@@ -157,3 +157,82 @@
     @apply font-sans antialiased bg-background text-foreground;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 1cm;
+  }
+
+  body {
+    background-color: white !important;
+  }
+
+  /* Hide elements not needed for printing */
+  header, 
+  .no-print, 
+  button, 
+  .scroll-area-viewport, 
+  .print-hide {
+    display: none !important;
+  }
+
+  /* Reset layout for print */
+  main {
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  /* Ensure grids become block/full width */
+  .grid {
+    display: block !important;
+  }
+
+  /* Teacher Card Styling for Print */
+  .teacher-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    page-break-after: always;
+    margin-bottom: 2rem;
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+    width: 100% !important;
+  }
+
+  /* Ensure tables print well */
+  table {
+    width: 100% !important;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    border: 1px solid #e5e7eb !important;
+    padding: 8px !important;
+  }
+  
+  th {
+    background-color: #f9fafb !important;
+    color: #000 !important;
+  }
+
+  /* Force background printing for badges/colors */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Show specific print header */
+  .print-only-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    padding-bottom: 1rem;
+    margin-bottom: 2rem;
+  }
+}
+
+.print-only-header {
+  display: none;
+}
