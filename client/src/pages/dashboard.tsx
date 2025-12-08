@@ -512,7 +512,19 @@ function TeacherReportCard({ teacher }: { teacher: Teacher }) {
           </div>
           <div>
             <p className="text-xs text-primary font-bold uppercase tracking-wider mb-0.5">المعلم</p>
-            <h3 className="text-lg font-bold text-gray-900 leading-tight">{teacher.name}</h3>
+            <div className="flex items-center gap-3">
+              <h3 className="text-lg font-bold text-gray-900 leading-tight">{teacher.name}</h3>
+              <Select defaultValue="term1">
+                <SelectTrigger className="h-7 w-[140px] text-xs bg-white/50 border-primary/20">
+                  <SelectValue placeholder="الفصل الدراسي" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="term1">الفصل الدراسي الأول</SelectItem>
+                  <SelectItem value="term2">الفصل الدراسي الثاني</SelectItem>
+                  <SelectItem value="term3">الفصل الدراسي الثالث</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
         <Badge variant="outline" className="bg-white/50 border-primary/20 text-primary backdrop-blur-sm">
