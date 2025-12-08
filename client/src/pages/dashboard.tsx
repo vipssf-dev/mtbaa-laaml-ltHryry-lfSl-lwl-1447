@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { 
   CheckCircle2, 
   FileText, 
@@ -11,7 +11,9 @@ import {
   Download,
   User,
   GraduationCap,
-  BookOpen
+  BookOpen,
+  School,
+  ArrowRight
 } from "lucide-react";
 import { format } from "date-fns";
 import { arSA } from "date-fns/locale";
@@ -28,53 +30,69 @@ import {
   TableRow 
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-// Real Data from Excel
-const REPORT_DATA = {
-  school: "مدرسة الرياض الابتدائية",
-  department: "دراسات إسلامية",
-  year: "1447 هـ",
-  date: "28/5/1447",
-  term: "الثاني",
-  subject: "دراسات إسلامية",
-  teachers: [
-    {
-      id: 1,
-      name: "ياسر عبدالرحمن صالح الفايز",
-      students: [
-        { id: 1, name: "طلال محمد المطيري", class: "سادس 1", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 2, name: "جواد تركي", class: "سادس 2", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 3, name: "ابراهيم فيصل أبو شليبي", class: "سادس 3", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 4, name: "عبدالرحمن بريمه", class: "رابع 4", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" }
-      ],
-      portfolio: {
-        worksheets: "ممتاز",
-        tests: "ممتاز",
-        projects: "ممتاز",
-        performanceTasks: "لا يوجد"
-      }
-    },
-    {
-      id: 2,
-      name: "نشمي بجاد مسعد الحربي",
-      students: [
-        { id: 1, name: "يوسف يعقوب حمدي", class: "خامس 1", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 2, name: "فيصل عبدالهادي المري", class: "خامس 2", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 3, name: "سعد أحمد الماضي", class: "خامس 3", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" },
-        { id: 4, name: "زياد سعود الزهراني", class: "خامس 3", type: "الكتاب", count: "مناسب", accuracy: "ممتاز", followUp: "ممتاز", reinforcement: "ممتاز" }
-      ],
-      portfolio: {
-        worksheets: "لا يوجد",
-        tests: "ممتاز",
-        projects: "لا يوجد",
-        performanceTasks: "لا يوجد"
-      }
-    }
-  ]
+import reportDataRaw from "../data/report-data.json";
+
+// Type definitions based on the JSON structure
+type Student = {
+  id: number | string;
+  name: string;
+  class: string;
+  type: string;
+  count: string;
+  accuracy: string;
+  followUp: string;
+  reinforcement: string;
 };
 
+type Portfolio = {
+  worksheets: string;
+  tests: string;
+  projects: string;
+  performanceTasks: string;
+};
+
+type Teacher = {
+  name: string;
+  students: Student[];
+  portfolio: Portfolio;
+};
+
+type Sheet = {
+  name: string;
+  teachers: Teacher[];
+};
+
+type ReportData = {
+  generatedAt: string;
+  sheets: Sheet[];
+};
+
+const REPORT_DATA = reportDataRaw as ReportData;
+
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState("all");
+  // Default to the first sheet if available
+  const [activeSheetName, setActiveSheetName] = useState<string>(REPORT_DATA.sheets[0]?.name || "");
+  const [activeTeacherName, setActiveTeacherName] = useState<string>("all");
+
+  const currentSheet = useMemo(() => 
+    REPORT_DATA.sheets.find(s => s.name === activeSheetName), 
+    [activeSheetName]
+  );
+
+  const filteredTeachers = useMemo(() => {
+    if (!currentSheet) return [];
+    if (activeTeacherName === "all") return currentSheet.teachers;
+    return currentSheet.teachers.filter(t => t.name === activeTeacherName);
+  }, [currentSheet, activeTeacherName]);
+
+  // Handle sheet change
+  const handleSheetChange = (value: string) => {
+    setActiveSheetName(value);
+    setActiveTeacherName("all"); // Reset teacher filter when sheet changes
+  };
 
   return (
     <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans" dir="rtl">
@@ -83,22 +101,22 @@ export default function Dashboard() {
       <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-            <BookOpen className="w-6 h-6" />
+            <School className="w-6 h-6" />
           </div>
           <div>
             <h1 className="font-bold text-gray-900 leading-tight">نظام متابعة الأعمال الكتابية</h1>
-            <p className="text-xs text-gray-500">{REPORT_DATA.school}</p>
+            <p className="text-xs text-gray-500">مدرسة الرياض الابتدائية</p>
           </div>
         </div>
 
         <div className="hidden md:flex items-center gap-6">
           <div className="flex items-center gap-2 px-4 py-1.5 bg-gray-50 rounded-full border border-gray-100">
             <CalendarIcon className="w-4 h-4 text-gray-500" />
-            <span className="text-sm font-medium text-gray-700">التاريخ: {REPORT_DATA.date}</span>
+            <span className="text-sm font-medium text-gray-700">التاريخ: {format(new Date(), 'yyyy/MM/dd')}</span>
           </div>
           <div className="flex items-center gap-2 px-4 py-1.5 bg-gray-50 rounded-full border border-gray-100">
             <GraduationCap className="w-4 h-4 text-gray-500" />
-            <span className="text-sm font-medium text-gray-700">العام: {REPORT_DATA.year}</span>
+            <span className="text-sm font-medium text-gray-700">العام: 1447 هـ</span>
           </div>
         </div>
 
@@ -111,7 +129,7 @@ export default function Dashboard() {
             <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white font-bold text-xs">
               م
             </div>
-            <span className="hidden md:inline font-medium">مشرف المادة</span>
+            <span className="hidden md:inline font-medium">المشرف</span>
             <ChevronDown className="w-4 h-4 text-gray-400" />
           </Button>
         </div>
@@ -124,52 +142,93 @@ export default function Dashboard() {
           {/* Header Controls */}
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-1">تقرير متابعة الأعمال الكتابية</h2>
-              <div className="flex gap-2 text-sm text-gray-500">
-                <span className="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md">الفصل {REPORT_DATA.term}</span>
-                <span className="px-2 py-0.5 bg-purple-50 text-purple-700 rounded-md">{REPORT_DATA.subject}</span>
-              </div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-1">التقارير التفصيلية</h2>
+              <p className="text-sm text-gray-500">عرض متابعة الأعمال لجميع التخصصات والمعلمين</p>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" className="gap-2 bg-white">
                 <Printer className="w-4 h-4" />
-                طباعة التقرير
+                طباعة
               </Button>
               <Button className="gap-2">
                 <Download className="w-4 h-4" />
-                تصدير PDF
+                تصدير
               </Button>
             </div>
           </div>
 
-          <Tabs defaultValue="all" className="w-full" onValueChange={setActiveTab}>
-            <TabsList className="bg-white p-1 border border-gray-200 rounded-xl mb-6">
-              <TabsTrigger value="all" className="rounded-lg data-[state=active]:bg-primary/10 data-[state=active]:text-primary">الكل</TabsTrigger>
-              {REPORT_DATA.teachers.map(teacher => (
-                <TabsTrigger key={teacher.id} value={`teacher-${teacher.id}`} className="rounded-lg data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
-                  {teacher.name}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {/* All Teachers View */}
-            <TabsContent value="all" className="space-y-8 mt-0">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {REPORT_DATA.teachers.map((teacher) => (
-                  <TeacherReportCard key={teacher.id} teacher={teacher} />
-                ))}
-              </div>
-            </TabsContent>
-
-            {/* Individual Teacher Views */}
-            {REPORT_DATA.teachers.map((teacher) => (
-              <TabsContent key={teacher.id} value={`teacher-${teacher.id}`} className="mt-0">
-                <div className="max-w-4xl mx-auto">
-                  <TeacherReportCard teacher={teacher} detailed />
+          {/* Department Selector (Tabs) */}
+          <div className="space-y-4">
+             <label className="text-sm font-medium text-gray-700 block">اختر التخصص / القسم:</label>
+             <ScrollArea className="w-full whitespace-nowrap pb-2">
+                <div className="flex space-x-2 space-x-reverse">
+                  {REPORT_DATA.sheets.map((sheet) => (
+                    <button
+                      key={sheet.name}
+                      onClick={() => handleSheetChange(sheet.name)}
+                      className={`
+                        px-4 py-2 rounded-xl text-sm font-medium transition-all
+                        flex items-center gap-2 border
+                        ${activeSheetName === sheet.name 
+                          ? 'bg-primary text-white border-primary shadow-md' 
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300'}
+                      `}
+                    >
+                      <BookOpen className={`w-4 h-4 ${activeSheetName === sheet.name ? 'text-white/90' : 'text-gray-400'}`} />
+                      {sheet.name}
+                      <Badge 
+                        variant="secondary" 
+                        className={`
+                          ml-1 text-[10px] h-5 px-1.5
+                          ${activeSheetName === sheet.name ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'}
+                        `}
+                      >
+                        {sheet.teachers.length}
+                      </Badge>
+                    </button>
+                  ))}
                 </div>
-              </TabsContent>
-            ))}
-          </Tabs>
+                <ScrollBar orientation="horizontal" />
+             </ScrollArea>
+          </div>
+
+          {/* Teacher Selector & Content */}
+          {currentSheet && (
+            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              
+              {/* Teacher Filter */}
+              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
+                <div className="flex items-center gap-2 text-gray-500">
+                  <User className="w-5 h-5" />
+                  <span className="text-sm font-medium">تصفية حسب المعلم:</span>
+                </div>
+                <Select value={activeTeacherName} onValueChange={setActiveTeacherName}>
+                  <SelectTrigger className="w-[280px]">
+                    <SelectValue placeholder="اختر المعلم" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">عرض جميع المعلمين ({currentSheet.teachers.length})</SelectItem>
+                    {currentSheet.teachers.map((teacher) => (
+                      <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Teachers Grid */}
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                {filteredTeachers.map((teacher, idx) => (
+                  <TeacherReportCard key={`${teacher.name}-${idx}`} teacher={teacher} />
+                ))}
+                
+                {filteredTeachers.length === 0 && (
+                  <div className="col-span-full py-12 text-center text-gray-500 bg-white rounded-xl border border-dashed border-gray-300">
+                    لا يوجد بيانات لعرضها
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
         </div>
       </main>
@@ -177,21 +236,26 @@ export default function Dashboard() {
   );
 }
 
-function TeacherReportCard({ teacher, detailed = false }: { teacher: any, detailed?: boolean }) {
+function TeacherReportCard({ teacher }: { teacher: Teacher }) {
+  // Filter out empty students rows
+  const validStudents = teacher.students.filter(s => s.name && s.name.trim() !== "");
+
+  if (validStudents.length === 0) return null;
+
   return (
-    <Card className="border-none shadow-md overflow-hidden flex flex-col h-full">
-      <div className="bg-primary/5 border-b border-primary/10 p-6 flex items-center justify-between">
+    <Card className="border-none shadow-md overflow-hidden flex flex-col h-full ring-1 ring-black/5">
+      <div className="bg-gradient-to-l from-primary/5 to-transparent border-b border-primary/10 p-5 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm border border-primary/10">
+          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary shadow-sm ring-2 ring-white">
             <User className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm text-gray-500 font-medium">المعلم</p>
-            <h3 className="text-lg font-bold text-gray-900">{teacher.name}</h3>
+            <p className="text-xs text-primary font-bold uppercase tracking-wider mb-0.5">المعلم</p>
+            <h3 className="text-lg font-bold text-gray-900 leading-tight">{teacher.name}</h3>
           </div>
         </div>
-        <Badge variant="outline" className="bg-white border-primary/20 text-primary">
-          {teacher.students.length} طلاب
+        <Badge variant="outline" className="bg-white/50 border-primary/20 text-primary backdrop-blur-sm">
+          {validStudents.length} طلاب
         </Badge>
       </div>
       
@@ -199,36 +263,36 @@ function TeacherReportCard({ teacher, detailed = false }: { teacher: any, detail
         {/* Students Table */}
         <div className="overflow-x-auto flex-1">
           <Table>
-            <TableHeader className="bg-gray-50">
-              <TableRow>
-                <TableHead className="text-right font-bold w-[50px]">م</TableHead>
-                <TableHead className="text-right font-bold min-w-[140px]">اسم الطالب</TableHead>
-                <TableHead className="text-right font-bold">الفصل</TableHead>
-                <TableHead className="text-center font-bold">نوع العينة</TableHead>
-                <TableHead className="text-center font-bold">عدد الأعمال</TableHead>
-                <TableHead className="text-center font-bold">دقة التصويب</TableHead>
-                <TableHead className="text-center font-bold">المتابعة</TableHead>
-                <TableHead className="text-center font-bold">التعزيز</TableHead>
+            <TableHeader className="bg-gray-50/80 backdrop-blur supports-[backdrop-filter]:bg-gray-50/50 sticky top-0 z-10">
+              <TableRow className="border-gray-100">
+                <TableHead className="text-right font-bold w-[50px] text-xs uppercase text-gray-500">م</TableHead>
+                <TableHead className="text-right font-bold min-w-[140px] text-xs uppercase text-gray-500">اسم الطالب</TableHead>
+                <TableHead className="text-right font-bold text-xs uppercase text-gray-500">الفصل</TableHead>
+                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">نوع العينة</TableHead>
+                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">العدد</TableHead>
+                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">الدقة</TableHead>
+                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">المتابعة</TableHead>
+                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">التعزيز</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {teacher.students.map((student: any) => (
-                <TableRow key={student.id} className="hover:bg-gray-50/50">
-                  <TableCell className="font-medium text-gray-500">{student.id}</TableCell>
-                  <TableCell className="font-semibold text-gray-900">{student.name}</TableCell>
-                  <TableCell>{student.class}</TableCell>
+              {validStudents.map((student) => (
+                <TableRow key={student.id} className="hover:bg-gray-50/50 border-gray-50">
+                  <TableCell className="font-medium text-gray-400 text-xs">{student.id}</TableCell>
+                  <TableCell className="font-semibold text-gray-700 text-sm">{student.name}</TableCell>
+                  <TableCell className="text-gray-500 text-sm">{student.class}</TableCell>
                   <TableCell className="text-center">
-                    <Badge variant="secondary" className="font-normal bg-gray-100 text-gray-700 hover:bg-gray-200">{student.type}</Badge>
+                    <Badge variant="secondary" className="font-normal bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs border-none shadow-none">{student.type}</Badge>
                   </TableCell>
-                  <TableCell className="text-center text-sm">{student.count}</TableCell>
+                  <TableCell className="text-center text-sm text-gray-600">{student.count}</TableCell>
                   <TableCell className="text-center">
-                    <StatusBadge status={student.accuracy} />
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <StatusBadge status={student.followUp} />
+                    <StatusDot status={student.accuracy} />
                   </TableCell>
                   <TableCell className="text-center">
-                    <StatusBadge status={student.reinforcement} />
+                    <StatusDot status={student.followUp} />
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <StatusDot status={student.reinforcement} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -237,51 +301,53 @@ function TeacherReportCard({ teacher, detailed = false }: { teacher: any, detail
         </div>
 
         {/* Portfolio Summary Section */}
-        <div className="bg-gray-50 p-6 border-t border-gray-100">
-          <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-primary" />
-            ملف إنجاز الطالب
-          </h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <PortfolioItem label="أوراق العمل" value={teacher.portfolio.worksheets} />
-            <PortfolioItem label="الاختبارات" value={teacher.portfolio.tests} />
-            <PortfolioItem label="المشاريع" value={teacher.portfolio.projects} />
-            <PortfolioItem label="المهام الأدائية" value={teacher.portfolio.performanceTasks} />
+        {teacher.portfolio && (
+          <div className="bg-gray-50/80 p-5 border-t border-gray-100">
+            <h4 className="font-bold text-gray-800 text-sm mb-3 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-primary" />
+              ملف إنجاز الطالب
+            </h4>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <PortfolioItem label="أوراق العمل" value={teacher.portfolio.worksheets} />
+              <PortfolioItem label="الاختبارات" value={teacher.portfolio.tests} />
+              <PortfolioItem label="المشاريع" value={teacher.portfolio.projects} />
+              <PortfolioItem label="المهام الأدائية" value={teacher.portfolio.performanceTasks} />
+            </div>
           </div>
-        </div>
+        )}
       </CardContent>
     </Card>
   );
 }
 
 function PortfolioItem({ label, value }: { label: string, value: string }) {
-  const isPositive = value === "ممتاز" || value === "جيد";
-  const isNegative = value === "لا يوجد" || value === "ضعيف";
+  const isPositive = value?.includes("ممتاز") || value?.includes("جيد");
+  const isNegative = value?.includes("لا يوجد") || value?.includes("ضعيف");
   
   return (
-    <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <div className="flex items-center gap-2">
-        <span className={`font-bold ${isPositive ? 'text-emerald-600' : isNegative ? 'text-red-500' : 'text-gray-900'}`}>
-          {value}
-        </span>
-        {isPositive && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
-      </div>
+    <div className="bg-white px-3 py-2 rounded-lg border border-gray-200 shadow-sm flex items-center justify-between">
+      <span className="text-xs text-gray-500">{label}</span>
+      <span className={`text-xs font-bold ${isPositive ? 'text-emerald-600' : isNegative ? 'text-red-500' : 'text-gray-400'}`}>
+        {value || "-"}
+      </span>
     </div>
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
-  let colorClass = "bg-gray-100 text-gray-700";
-  
-  if (status === "ممتاز") colorClass = "bg-emerald-50 text-emerald-700 border border-emerald-100";
-  if (status === "جيد جدًا") colorClass = "bg-blue-50 text-blue-700 border border-blue-100";
-  if (status === "جيد") colorClass = "bg-amber-50 text-amber-700 border border-amber-100";
-  if (status === "ضعيف" || status === "لا يوجد") colorClass = "bg-red-50 text-red-700 border border-red-100";
+function StatusDot({ status }: { status: string }) {
+  if (!status) return <span className="text-gray-300">-</span>;
+
+  let colorClass = "bg-gray-400";
+  if (status.includes("ممتاز")) colorClass = "bg-emerald-500";
+  else if (status.includes("جيد")) colorClass = "bg-amber-500";
+  else if (status.includes("ضعيف") || status.includes("لا يوجد")) colorClass = "bg-red-500";
 
   return (
-    <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-medium ${colorClass}`}>
-      {status}
-    </span>
+    <div className="flex justify-center group relative">
+       <div className={`w-2.5 h-2.5 rounded-full ${colorClass}`} />
+       <span className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+         {status}
+       </span>
+    </div>
   );
 }
