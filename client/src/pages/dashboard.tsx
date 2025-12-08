@@ -13,7 +13,8 @@ import {
   GraduationCap,
   BookOpen,
   School,
-  ArrowRight
+  ArrowRight,
+  Plus
 } from "lucide-react";
 import { format } from "date-fns";
 import { arSA } from "date-fns/locale";
@@ -32,6 +33,17 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import reportDataRaw from "../data/report-data.json";
 
@@ -197,22 +209,58 @@ export default function Dashboard() {
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               
               {/* Teacher Filter */}
-              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                <div className="flex items-center gap-2 text-gray-500">
-                  <User className="w-5 h-5" />
-                  <span className="text-sm font-medium">تصفية حسب المعلم:</span>
+              <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 text-gray-500">
+                    <User className="w-5 h-5" />
+                    <span className="text-sm font-medium">تصفية حسب المعلم:</span>
+                  </div>
+                  <Select value={activeTeacherName} onValueChange={setActiveTeacherName}>
+                    <SelectTrigger className="w-[280px]">
+                      <SelectValue placeholder="اختر المعلم" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">عرض جميع المعلمين ({currentSheet.teachers.length})</SelectItem>
+                      {currentSheet.teachers.map((teacher) => (
+                        <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <Select value={activeTeacherName} onValueChange={setActiveTeacherName}>
-                  <SelectTrigger className="w-[280px]">
-                    <SelectValue placeholder="اختر المعلم" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">عرض جميع المعلمين ({currentSheet.teachers.length})</SelectItem>
-                    {currentSheet.teachers.map((teacher) => (
-                      <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button className="gap-2 bg-primary text-white hover:bg-primary/90">
+                      <Plus className="w-4 h-4" />
+                      إضافة متابعة جديدة
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>إضافة متابعة جديدة</DialogTitle>
+                      <DialogDescription>
+                        إضافة سجل متابعة جديد لطالب في هذا الفصل.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="name" className="text-right">اسم الطالب</Label>
+                        <Input id="name" placeholder="الاسم الثلاثي" className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="class" className="text-right">الفصل</Label>
+                        <Input id="class" placeholder="مثال: خامس 2" className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="type" className="text-right">نوع العينة</Label>
+                        <Input id="type" placeholder="كتاب / دفتر / ورقة" className="col-span-3" />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button type="submit">حفظ المتابعة</Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               </div>
 
               {/* Teachers Grid */}
@@ -286,13 +334,13 @@ function TeacherReportCard({ teacher }: { teacher: Teacher }) {
                   </TableCell>
                   <TableCell className="text-center text-sm text-gray-600">{student.count}</TableCell>
                   <TableCell className="text-center">
-                    <StatusDot status={student.accuracy} />
+                    <StatusBadge status={student.accuracy} />
                   </TableCell>
                   <TableCell className="text-center">
-                    <StatusDot status={student.followUp} />
+                    <StatusBadge status={student.followUp} />
                   </TableCell>
                   <TableCell className="text-center">
-                    <StatusDot status={student.reinforcement} />
+                    <StatusBadge status={student.reinforcement} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -334,20 +382,22 @@ function PortfolioItem({ label, value }: { label: string, value: string }) {
   );
 }
 
-function StatusDot({ status }: { status: string }) {
+function StatusBadge({ status }: { status: string }) {
   if (!status) return <span className="text-gray-300">-</span>;
 
-  let colorClass = "bg-gray-400";
-  if (status.includes("ممتاز")) colorClass = "bg-emerald-500";
-  else if (status.includes("جيد")) colorClass = "bg-amber-500";
-  else if (status.includes("ضعيف") || status.includes("لا يوجد")) colorClass = "bg-red-500";
+  let colorClass = "bg-gray-100 text-gray-600 border-gray-200";
+  
+  if (status.includes("ممتاز")) {
+    colorClass = "bg-emerald-50 text-emerald-700 border-emerald-100";
+  } else if (status.includes("جيد")) {
+    colorClass = "bg-amber-50 text-amber-700 border-amber-100";
+  } else if (status.includes("ضعيف") || status.includes("لا يوجد")) {
+    colorClass = "bg-red-50 text-red-700 border-red-100";
+  }
 
   return (
-    <div className="flex justify-center group relative">
-       <div className={`w-2.5 h-2.5 rounded-full ${colorClass}`} />
-       <span className="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
-         {status}
-       </span>
-    </div>
+    <span className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${colorClass}`}>
+      {status}
+    </span>
   );
 }
