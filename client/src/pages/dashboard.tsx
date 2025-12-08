@@ -104,7 +104,7 @@ export default function Dashboard() {
             <School className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="font-bold text-gray-900 leading-tight">نظام متابعة الأعمال الكتابية</h1>
+            <h1 className="font-bold text-gray-900 leading-tight">متابعة الأعمال الكتابية - الفصل الدراسي الأول 1447</h1>
             <p className="text-xs text-gray-500">مدرسة الرياض الابتدائية</p>
           </div>
         </div>
