@@ -46,6 +46,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import reportDataRaw from "../data/report-data.json";
+import * as XLSX from "xlsx";
 
 // Type definitions based on the JSON structure
 type Student = {
@@ -99,7 +100,11 @@ export default function Dashboard() {
     if (activeTeacherName === "all") return currentSheet.teachers;
     return currentSheet.teachers.filter(t => t.name === activeTeacherName);
   }, [currentSheet, activeTeacherName]);
-import * as XLSX from "xlsx";
+
+  const handleSheetChange = (sheetName: string) => {
+    setActiveSheetName(sheetName);
+    setActiveTeacherName("all");
+  };
 
   const handleExport = () => {
     if (!currentSheet) return;
