@@ -47,6 +47,7 @@ import { Label } from "@/components/ui/label";
 
 import reportDataRaw from "../data/report-data.json";
 import * as XLSX from "xlsx";
+import logo from "../assets/logo.jpg";
 
 // Type definitions based on the JSON structure
 type Student = {
@@ -227,11 +228,10 @@ export default function Dashboard() {
       {/* Top Navigation - Hidden in Print */}
       <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm print:hidden">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-            <School className="w-6 h-6" />
-          </div>
+          <img src={logo} alt="الهيئة الملكية للجبيل وينبع" className="h-12 w-auto object-contain" />
+          <div className="w-px h-8 bg-gray-200 mx-2 hidden md:block"></div>
           <div>
-            <h1 className="font-bold text-gray-900 leading-tight">متابعة الأعمال الكتابية - الفصل الدراسي الأول 1447</h1>
+            <h1 className="font-bold text-gray-900 leading-tight">متابعة الأعمال الكتابية</h1>
             <p className="text-xs text-gray-500">مدرسة الرياض الابتدائية</p>
           </div>
         </div>
