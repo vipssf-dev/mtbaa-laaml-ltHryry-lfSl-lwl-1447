@@ -238,10 +238,6 @@ export default function Dashboard() {
 
         <div className="hidden md:flex items-center gap-6">
           <div className="flex items-center gap-2 px-4 py-1.5 bg-gray-50 rounded-full border border-gray-100">
-            <CalendarIcon className="w-4 h-4 text-gray-500" />
-            <span className="text-sm font-medium text-gray-700">التاريخ: {format(new Date(), 'yyyy/MM/dd')}</span>
-          </div>
-          <div className="flex items-center gap-2 px-4 py-1.5 bg-gray-50 rounded-full border border-gray-100">
             <GraduationCap className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium text-gray-700">العام: 1447 هـ</span>
           </div>
@@ -250,14 +246,6 @@ export default function Dashboard() {
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" className="text-gray-500">
             <Bell className="w-5 h-5" />
-          </Button>
-          <div className="w-px h-6 bg-gray-200 mx-1"></div>
-          <Button variant="ghost" size="sm" className="gap-2">
-            <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white font-bold text-xs">
-              م
-            </div>
-            <span className="hidden md:inline font-medium">المشرف</span>
-            <ChevronDown className="w-4 h-4 text-gray-400" />
           </Button>
         </div>
       </header>
