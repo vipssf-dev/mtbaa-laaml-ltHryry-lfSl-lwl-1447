@@ -99,11 +99,49 @@ export default function Dashboard() {
     if (activeTeacherName === "all") return currentSheet.teachers;
     return currentSheet.teachers.filter(t => t.name === activeTeacherName);
   }, [currentSheet, activeTeacherName]);
+import * as XLSX from "xlsx";
 
-  // Handle sheet change
-  const handleSheetChange = (value: string) => {
-    setActiveSheetName(value);
-    setActiveTeacherName("all"); // Reset teacher filter when sheet changes
+  const handleExport = () => {
+    if (!currentSheet) return;
+
+    // Create a new workbook
+    const wb = XLSX.utils.book_new();
+
+    // Prepare data for export
+    // We want a flat structure: Teacher Name | Student Name | Class | ...
+    const exportData: any[] = [];
+    
+    // Add Header Row
+    exportData.push(["المعلم", "اسم الطالب", "الفصل", "نوع العينة", "عدد الأعمال", "دقة التصويب", "متابعة التصحيح", "التعزيز"]);
+
+    currentSheet.teachers.forEach(teacher => {
+      // Add Students
+      teacher.students.forEach(student => {
+        if (student.name) {
+          exportData.push([
+            teacher.name,
+            student.name,
+            student.class,
+            student.type,
+            student.count,
+            student.accuracy,
+            student.followUp,
+            student.reinforcement
+          ]);
+        }
+      });
+      // Add Empty Row for separation
+      exportData.push([]);
+    });
+
+    // Create worksheet
+    const ws = XLSX.utils.aoa_to_sheet(exportData);
+
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(wb, ws, currentSheet.name);
+
+    // Save file
+    XLSX.writeFile(wb, `تقرير_متابعة_${currentSheet.name}_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
   };
 
   const handlePrint = () => {
@@ -178,9 +216,9 @@ export default function Dashboard() {
                 <Printer className="w-4 h-4" />
                 طباعة
               </Button>
-              <Button className="gap-2">
+              <Button className="gap-2" onClick={handleExport}>
                 <Download className="w-4 h-4" />
-                تصدير
+                تصدير Excel
               </Button>
             </div>
           </div>
