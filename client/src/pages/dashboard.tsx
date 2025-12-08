@@ -86,13 +86,24 @@ type ReportData = {
 const REPORT_DATA = reportDataRaw as ReportData;
 
 export default function Dashboard() {
-  // Default to the first sheet if available
-  const [activeSheetName, setActiveSheetName] = useState<string>(REPORT_DATA.sheets[0]?.name || "");
+  const [reportData, setReportData] = useState<ReportData>(reportDataRaw as ReportData);
+  const [activeSheetName, setActiveSheetName] = useState<string>(reportData.sheets[0]?.name || "");
   const [activeTeacherName, setActiveTeacherName] = useState<string>("all");
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newEntry, setNewEntry] = useState<Partial<Student>>({
+    name: "",
+    class: "",
+    type: "",
+    count: "",
+    accuracy: "",
+    followUp: "",
+    reinforcement: ""
+  });
+  const [selectedTeacherForEntry, setSelectedTeacherForEntry] = useState<string>("");
 
   const currentSheet = useMemo(() => 
-    REPORT_DATA.sheets.find(s => s.name === activeSheetName), 
-    [activeSheetName]
+    reportData.sheets.find(s => s.name === activeSheetName), 
+    [activeSheetName, reportData]
   );
 
   const filteredTeachers = useMemo(() => {
@@ -104,6 +115,51 @@ export default function Dashboard() {
   const handleSheetChange = (sheetName: string) => {
     setActiveSheetName(sheetName);
     setActiveTeacherName("all");
+  };
+
+  const handleSaveEntry = () => {
+    if (!currentSheet || !selectedTeacherForEntry || !newEntry.name) return;
+
+    const updatedSheets = reportData.sheets.map(sheet => {
+      if (sheet.name !== activeSheetName) return sheet;
+      
+      return {
+        ...sheet,
+        teachers: sheet.teachers.map(teacher => {
+          if (teacher.name !== selectedTeacherForEntry) return teacher;
+          
+          return {
+            ...teacher,
+            students: [
+              ...teacher.students,
+              {
+                id: teacher.students.length + 1,
+                name: newEntry.name || "",
+                class: newEntry.class || "",
+                type: newEntry.type || "",
+                count: newEntry.count || "",
+                accuracy: newEntry.accuracy || "",
+                followUp: newEntry.followUp || "",
+                reinforcement: newEntry.reinforcement || ""
+              }
+            ]
+          };
+        })
+      };
+    });
+
+    setReportData({ ...reportData, sheets: updatedSheets });
+    setIsDialogOpen(false);
+    setNewEntry({
+      name: "",
+      class: "",
+      type: "",
+      count: "",
+      accuracy: "",
+      followUp: "",
+      reinforcement: ""
+    });
+    setSelectedTeacherForEntry("");
   };
 
   const handleExport = () => {
@@ -233,7 +289,7 @@ export default function Dashboard() {
              <label className="text-sm font-medium text-gray-700 block">اختر التخصص / القسم:</label>
              <ScrollArea className="w-full whitespace-nowrap pb-2">
                 <div className="flex space-x-2 space-x-reverse">
-                  {REPORT_DATA.sheets.map((sheet) => (
+                  {reportData.sheets.map((sheet) => (
                     <button
                       key={sheet.name}
                       onClick={() => handleSheetChange(sheet.name)}
@@ -287,14 +343,14 @@ export default function Dashboard() {
                   </Select>
                 </div>
 
-                <Dialog>
+                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                   <DialogTrigger asChild>
                     <Button className="gap-2 bg-primary text-white hover:bg-primary/90">
                       <Plus className="w-4 h-4" />
                       إضافة متابعة جديدة
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
+                  <DialogContent className="sm:max-w-[600px]">
                     <DialogHeader>
                       <DialogTitle>إضافة متابعة جديدة</DialogTitle>
                       <DialogDescription>
@@ -302,21 +358,131 @@ export default function Dashboard() {
                       </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
+                      {/* Teacher Selection */}
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="teacher" className="text-right">المعلم</Label>
+                        <Select 
+                          value={selectedTeacherForEntry} 
+                          onValueChange={setSelectedTeacherForEntry}
+                        >
+                          <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="اختر المعلم لإضافة المتابعة له" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {currentSheet.teachers.map((teacher) => (
+                              <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="name" className="text-right">اسم الطالب</Label>
-                        <Input id="name" placeholder="الاسم الثلاثي" className="col-span-3" />
+                        <Input 
+                          id="name" 
+                          placeholder="الاسم الثلاثي" 
+                          className="col-span-3"
+                          value={newEntry.name}
+                          onChange={(e) => setNewEntry({...newEntry, name: e.target.value})}
+                        />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="class" className="text-right">الفصل</Label>
-                        <Input id="class" placeholder="مثال: خامس 2" className="col-span-3" />
+                        <Input 
+                          id="class" 
+                          placeholder="مثال: خامس 2" 
+                          className="col-span-3"
+                          value={newEntry.class}
+                          onChange={(e) => setNewEntry({...newEntry, class: e.target.value})}
+                        />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="type" className="text-right">نوع العينة</Label>
-                        <Input id="type" placeholder="كتاب / دفتر / ورقة" className="col-span-3" />
+                        <Select 
+                          value={newEntry.type} 
+                          onValueChange={(val) => setNewEntry({...newEntry, type: val})}
+                        >
+                          <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="اختر النوع" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="كتاب">كتاب</SelectItem>
+                            <SelectItem value="دفتر">دفتر</SelectItem>
+                            <SelectItem value="ورقة عمل">ورقة عمل</SelectItem>
+                            <SelectItem value="اختبار">اختبار</SelectItem>
+                            <SelectItem value="مشروع">مشروع</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="count" className="text-right">عدد الأعمال</Label>
+                        <Input 
+                          id="count" 
+                          placeholder="مثال: 5" 
+                          className="col-span-3"
+                          value={newEntry.count}
+                          onChange={(e) => setNewEntry({...newEntry, count: e.target.value})}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="accuracy" className="text-right">دقة التصويب</Label>
+                        <Select 
+                          value={newEntry.accuracy} 
+                          onValueChange={(val) => setNewEntry({...newEntry, accuracy: val})}
+                        >
+                          <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="اختر المستوى" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ممتاز">ممتاز</SelectItem>
+                            <SelectItem value="جيد جدا">جيد جدا</SelectItem>
+                            <SelectItem value="جيد">جيد</SelectItem>
+                            <SelectItem value="ضعيف">ضعيف</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="followUp" className="text-right">متابعة التصحيح</Label>
+                        <Select 
+                          value={newEntry.followUp} 
+                          onValueChange={(val) => setNewEntry({...newEntry, followUp: val})}
+                        >
+                          <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="اختر المستوى" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ممتاز">ممتاز</SelectItem>
+                            <SelectItem value="جيد جدا">جيد جدا</SelectItem>
+                            <SelectItem value="جيد">جيد</SelectItem>
+                            <SelectItem value="ضعيف">ضعيف</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="reinforcement" className="text-right">التعزيز</Label>
+                        <Select 
+                          value={newEntry.reinforcement} 
+                          onValueChange={(val) => setNewEntry({...newEntry, reinforcement: val})}
+                        >
+                          <SelectTrigger className="col-span-3">
+                            <SelectValue placeholder="اختر المستوى" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ممتاز">ممتاز</SelectItem>
+                            <SelectItem value="جيد جدا">جيد جدا</SelectItem>
+                            <SelectItem value="جيد">جيد</SelectItem>
+                            <SelectItem value="ضعيف">ضعيف</SelectItem>
+                            <SelectItem value="لا يوجد">لا يوجد</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button type="submit">حفظ المتابعة</Button>
+                      <Button onClick={handleSaveEntry} disabled={!selectedTeacherForEntry || !newEntry.name}>حفظ المتابعة</Button>
                     </DialogFooter>
                   </DialogContent>
                 </Dialog>
