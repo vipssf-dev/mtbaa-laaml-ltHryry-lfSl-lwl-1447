@@ -1,38 +1,97 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { 
+  students, 
+  teachers, 
+  sheets,
+  type Student,
+  type InsertStudent,
+  type Teacher,
+  type InsertTeacher,
+  type Sheet,
+  type InsertSheet
+} from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  // Sheets
+  getAllSheets(): Promise<Sheet[]>;
+  getSheetById(id: number): Promise<Sheet | undefined>;
+  createSheet(sheet: InsertSheet): Promise<Sheet>;
+
+  // Teachers
+  getTeachersBySheetId(sheetId: number): Promise<Teacher[]>;
+  getTeacherById(id: number): Promise<Teacher | undefined>;
+  createTeacher(teacher: InsertTeacher): Promise<Teacher>;
+  updateTeacher(id: number, teacher: Partial<InsertTeacher>): Promise<Teacher | undefined>;
+
+  // Students
+  getStudentsByTeacherId(teacherId: number): Promise<Student[]>;
+  getStudentById(id: number): Promise<Student | undefined>;
+  createStudent(student: InsertStudent): Promise<Student>;
+  updateStudent(id: number, student: Partial<InsertStudent>): Promise<Student | undefined>;
+  deleteStudent(id: number): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  // Sheets
+  async getAllSheets(): Promise<Sheet[]> {
+    return await db.select().from(sheets);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getSheetById(id: number): Promise<Sheet | undefined> {
+    const result = await db.select().from(sheets).where(eq(sheets.id, id));
+    return result[0];
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async createSheet(sheet: InsertSheet): Promise<Sheet> {
+    const result = await db.insert(sheets).values(sheet).returning();
+    return result[0];
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  // Teachers
+  async getTeachersBySheetId(sheetId: number): Promise<Teacher[]> {
+    return await db.select().from(teachers).where(eq(teachers.sheetId, sheetId));
+  }
+
+  async getTeacherById(id: number): Promise<Teacher | undefined> {
+    const result = await db.select().from(teachers).where(eq(teachers.id, id));
+    return result[0];
+  }
+
+  async createTeacher(teacher: InsertTeacher): Promise<Teacher> {
+    const result = await db.insert(teachers).values(teacher).returning();
+    return result[0];
+  }
+
+  async updateTeacher(id: number, teacher: Partial<InsertTeacher>): Promise<Teacher | undefined> {
+    const result = await db.update(teachers).set(teacher).where(eq(teachers.id, id)).returning();
+    return result[0];
+  }
+
+  // Students
+  async getStudentsByTeacherId(teacherId: number): Promise<Student[]> {
+    return await db.select().from(students).where(eq(students.teacherId, teacherId));
+  }
+
+  async getStudentById(id: number): Promise<Student | undefined> {
+    const result = await db.select().from(students).where(eq(students.id, id));
+    return result[0];
+  }
+
+  async createStudent(student: InsertStudent): Promise<Student> {
+    const result = await db.insert(students).values(student).returning();
+    return result[0];
+  }
+
+  async updateStudent(id: number, student: Partial<InsertStudent>): Promise<Student | undefined> {
+    const result = await db.update(students).set(student).where(eq(students.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteStudent(id: number): Promise<boolean> {
+    const result = await db.delete(students).where(eq(students.id, id)).returning();
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

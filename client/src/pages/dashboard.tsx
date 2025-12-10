@@ -14,10 +14,13 @@ import {
   BookOpen,
   School,
   ArrowRight,
-  Plus
+  Plus,
+  Loader2
 } from "lucide-react";
 import { format } from "date-fns";
 import { arSA } from "date-fns/locale";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,62 +48,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import reportDataRaw from "../data/report-data.json";
 import * as XLSX from "xlsx";
 import logo from "../assets/logo.jpg";
-
-// Type definitions based on the JSON structure
-type Student = {
-  id: number | string;
-  name: string;
-  class: string;
-  type: string;
-  count: string;
-  accuracy: string;
-  followUp: string;
-  reinforcement: string;
-};
-
-type Portfolio = {
-  worksheets: string;
-  tests: string;
-  projects: string;
-  performanceTasks: string;
-};
-
-type Teacher = {
-  name: string;
-  students: Student[];
-  portfolio: Portfolio;
-};
-
-type Sheet = {
-  name: string;
-  teachers: Teacher[];
-};
-
-type ReportData = {
-  generatedAt: string;
-  sheets: Sheet[];
-};
-
-const REPORT_DATA = reportDataRaw as ReportData;
+import * as api from "@/lib/api";
 
 export default function Dashboard() {
-  const [reportData, setReportData] = useState<ReportData>(() => {
-    const savedData = localStorage.getItem("reportData");
-    return savedData ? JSON.parse(savedData) : (reportDataRaw as ReportData);
-  });
-  
-  // Save to localStorage whenever data changes
-  useEffect(() => {
-    localStorage.setItem("reportData", JSON.stringify(reportData));
-  }, [reportData]);
-
-  const [activeSheetName, setActiveSheetName] = useState<string>(reportData.sheets[0]?.name || "");
+  const queryClient = useQueryClient();
+  const [activeSheetName, setActiveSheetName] = useState<string>("");
   const [activeTeacherName, setActiveTeacherName] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [newEntry, setNewEntry] = useState<Partial<Student>>({
+  const [newEntry, setNewEntry] = useState<Partial<api.Student>>({
     name: "",
     class: "",
     type: "",
@@ -111,13 +68,49 @@ export default function Dashboard() {
   });
   const [selectedTeacherForEntry, setSelectedTeacherForEntry] = useState<string>("");
 
+  // Fetch data from API
+  const { data: reportData, isLoading } = useQuery({
+    queryKey: ["sheets"],
+    queryFn: api.fetchSheets,
+  });
+
+  // Set active sheet on first load
+  useEffect(() => {
+    if (reportData && reportData.sheets.length > 0 && !activeSheetName) {
+      setActiveSheetName(reportData.sheets[0].name);
+    }
+  }, [reportData, activeSheetName]);
+
+  // Create student mutation
+  const createStudentMutation = useMutation({
+    mutationFn: api.createStudent,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sheets"] });
+      toast.success("تمت إضافة المتابعة بنجاح");
+      setIsDialogOpen(false);
+      setNewEntry({
+        name: "",
+        class: "",
+        type: "",
+        count: "",
+        accuracy: "",
+        followUp: "",
+        reinforcement: ""
+      });
+      setSelectedTeacherForEntry("");
+    },
+    onError: () => {
+      toast.error("حدث خطأ أثناء إضافة المتابعة");
+    },
+  });
+
   const currentSheet = useMemo(() => 
-    reportData.sheets.find(s => s.name === activeSheetName), 
+    reportData?.sheets.find(s => s.name === activeSheetName), 
     [activeSheetName, reportData]
   );
 
   const filteredTeachers = useMemo(() => {
-    if (!currentSheet) return [];
+    if (!currentSheet?.teachers) return [];
     if (activeTeacherName === "all") return currentSheet.teachers;
     return currentSheet.teachers.filter(t => t.name === activeTeacherName);
   }, [currentSheet, activeTeacherName]);
@@ -128,52 +121,22 @@ export default function Dashboard() {
   };
 
   const handleSaveEntry = () => {
-    if (!currentSheet || !selectedTeacherForEntry || !newEntry.name) return;
+    if (!selectedTeacherForEntry || !newEntry.name) return;
 
-    const updatedSheets = reportData.sheets.map(sheet => {
-      if (sheet.name !== activeSheetName) return sheet;
-      
-      return {
-        ...sheet,
-        teachers: sheet.teachers.map(teacher => {
-          if (teacher.name !== selectedTeacherForEntry) return teacher;
-          
-          return {
-            ...teacher,
-            students: [
-              ...teacher.students,
-              {
-                id: teacher.students.length + 1,
-                name: newEntry.name || "",
-                class: newEntry.class || "",
-                type: newEntry.type || "",
-                count: newEntry.count || "",
-                accuracy: newEntry.accuracy || "",
-                followUp: newEntry.followUp || "",
-                reinforcement: newEntry.reinforcement || ""
-              }
-            ]
-          };
-        })
-      };
+    createStudentMutation.mutate({
+      name: newEntry.name,
+      class: newEntry.class || "",
+      type: newEntry.type || "",
+      count: newEntry.count || "",
+      accuracy: newEntry.accuracy || "",
+      followUp: newEntry.followUp || "",
+      reinforcement: newEntry.reinforcement || "",
+      teacherId: parseInt(selectedTeacherForEntry),
     });
-
-    setReportData({ ...reportData, sheets: updatedSheets });
-    setIsDialogOpen(false);
-    setNewEntry({
-      name: "",
-      class: "",
-      type: "",
-      count: "",
-      accuracy: "",
-      followUp: "",
-      reinforcement: ""
-    });
-    setSelectedTeacherForEntry("");
   };
 
   const handleExport = () => {
-    if (!currentSheet) return;
+    if (!currentSheet || !currentSheet.teachers) return;
 
     // Create a new workbook
     const wb = XLSX.utils.book_new();
@@ -187,7 +150,7 @@ export default function Dashboard() {
 
     currentSheet.teachers.forEach(teacher => {
       // Add Students
-      teacher.students.forEach(student => {
+      teacher.students?.forEach((student: any) => {
         if (student.name) {
           exportData.push([
             teacher.name,
@@ -218,6 +181,25 @@ export default function Dashboard() {
   const handlePrint = () => {
     window.print();
   };
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans items-center justify-center" dir="rtl">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="mt-4 text-gray-600">جاري تحميل البيانات...</p>
+      </div>
+    );
+  }
+
+  // Show error state if no data
+  if (!reportData || !reportData.sheets || reportData.sheets.length === 0) {
+    return (
+      <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans items-center justify-center" dir="rtl">
+        <p className="text-gray-600">لا توجد بيانات لعرضها</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50/50 flex flex-col font-sans" dir="rtl">
@@ -332,8 +314,8 @@ export default function Dashboard() {
                       <SelectValue placeholder="اختر المعلم" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">عرض جميع المعلمين ({currentSheet.teachers.length})</SelectItem>
-                      {currentSheet.teachers.map((teacher) => (
+                      <SelectItem value="all">عرض جميع المعلمين ({currentSheet.teachers?.length || 0})</SelectItem>
+                      {currentSheet.teachers?.map((teacher) => (
                         <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -366,8 +348,8 @@ export default function Dashboard() {
                             <SelectValue placeholder="اختر المعلم لإضافة المتابعة له" />
                           </SelectTrigger>
                           <SelectContent>
-                            {currentSheet.teachers.map((teacher) => (
-                              <SelectItem key={teacher.name} value={teacher.name}>{teacher.name}</SelectItem>
+                            {currentSheet.teachers?.map((teacher) => (
+                              <SelectItem key={teacher.id} value={teacher.id.toString()}>{teacher.name}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -506,9 +488,9 @@ export default function Dashboard() {
   );
 }
 
-function TeacherReportCard({ teacher }: { teacher: Teacher }) {
+function TeacherReportCard({ teacher }: { teacher: api.Teacher }) {
   // Filter out empty students rows
-  const validStudents = teacher.students.filter(s => s.name && s.name.trim() !== "");
+  const validStudents = teacher.students?.filter((s: any) => s.name && s.name.trim() !== "") || [];
 
   if (validStudents.length === 0) return null;
 
