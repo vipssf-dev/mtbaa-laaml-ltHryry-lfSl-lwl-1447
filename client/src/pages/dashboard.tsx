@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   CheckCircle2, 
   FileText, 
@@ -87,7 +87,16 @@ type ReportData = {
 const REPORT_DATA = reportDataRaw as ReportData;
 
 export default function Dashboard() {
-  const [reportData, setReportData] = useState<ReportData>(reportDataRaw as ReportData);
+  const [reportData, setReportData] = useState<ReportData>(() => {
+    const savedData = localStorage.getItem("reportData");
+    return savedData ? JSON.parse(savedData) : (reportDataRaw as ReportData);
+  });
+  
+  // Save to localStorage whenever data changes
+  useEffect(() => {
+    localStorage.setItem("reportData", JSON.stringify(reportData));
+  }, [reportData]);
+
   const [activeSheetName, setActiveSheetName] = useState<string>(reportData.sheets[0]?.name || "");
   const [activeTeacherName, setActiveTeacherName] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
