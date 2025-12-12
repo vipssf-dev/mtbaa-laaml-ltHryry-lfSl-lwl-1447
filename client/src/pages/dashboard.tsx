@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { useLocation } from "wouter";
 import { 
   CheckCircle2, 
   FileText, 
@@ -15,7 +16,8 @@ import {
   School,
   ArrowRight,
   Plus,
-  Loader2
+  Loader2,
+  LogOut
 } from "lucide-react";
 import { format } from "date-fns";
 import { arSA } from "date-fns/locale";
@@ -53,8 +55,19 @@ import logo from "../assets/logo.jpg";
 import * as api from "@/lib/api";
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [activeSheetName, setActiveSheetName] = useState<string>("");
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/logout", { method: "POST" });
+      queryClient.clear();
+      setLocation("/login");
+    } catch (error) {
+      toast.error("حدث خطأ أثناء تسجيل الخروج");
+    }
+  };
   const [activeTeacherName, setActiveTeacherName] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newEntry, setNewEntry] = useState<Partial<api.Student>>({
@@ -238,6 +251,16 @@ export default function Dashboard() {
           <Button variant="ghost" size="icon" className="text-gray-500">
             <Bell className="w-5 h-5" />
           </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-2 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+            onClick={handleLogout}
+            data-testid="button-logout"
+          >
+            <LogOut className="w-4 h-4" />
+            خروج
+          </Button>
         </div>
       </header>
 
@@ -289,7 +312,7 @@ export default function Dashboard() {
                           ${activeSheetName === sheet.name ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'}
                         `}
                       >
-                        {sheet.teachers.length}
+                        {sheet.teachers?.length || 0}
                       </Badge>
                     </button>
                   ))}

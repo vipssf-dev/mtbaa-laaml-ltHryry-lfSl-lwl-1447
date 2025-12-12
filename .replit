@@ -19,14 +19,6 @@ externalPort = 80
 localPort = 5001
 externalPort = 3001
 
-[[ports]]
-localPort = 36643
-externalPort = 3000
-
-[[ports]]
-localPort = 42031
-externalPort = 3002
-
 [env]
 PORT = "5000"
 
@@ -53,3 +45,9 @@ waitForPort = 5000
 
 [agent]
 mockupState = "FULLSTACK"
+
+[userenv]
+
+[userenv.shared]
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "Riyadh@2854"
