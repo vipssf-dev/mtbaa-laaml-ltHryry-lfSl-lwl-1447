@@ -34,7 +34,7 @@ export default function Login() {
       const data = await response.json();
 
       if (response.ok) {
-        await queryClient.invalidateQueries({ queryKey: ["auth-status"] });
+        await queryClient.refetchQueries({ queryKey: ["auth-status"] });
         setLocation("/");
       } else {
         setError(data.message || "فشل تسجيل الدخول");
