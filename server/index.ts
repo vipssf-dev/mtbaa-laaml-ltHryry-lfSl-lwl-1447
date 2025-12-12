@@ -23,16 +23,18 @@ declare module "express-session" {
 
 const MemoryStoreSession = MemoryStore(session);
 
+app.set("trust proxy", 1);
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "riyadh-school-secret-2024",
-    resave: false,
+    resave: true,
     saveUninitialized: false,
     store: new MemoryStoreSession({
       checkPeriod: 86400000,
     }),
     cookie: {
-      secure: false,
+      secure: process.env.NODE_ENV === "production",
       httpOnly: true,
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
