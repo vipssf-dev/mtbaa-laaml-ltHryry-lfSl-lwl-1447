@@ -10,7 +10,9 @@ import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 
 async function checkAuthStatus() {
-  const response = await fetch("/api/auth/status");
+  const response = await fetch("/api/auth/status", {
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new Error("Failed to check auth status");
   }
