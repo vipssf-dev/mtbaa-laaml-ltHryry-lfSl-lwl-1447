@@ -36,7 +36,9 @@ export interface ReportData {
 }
 
 export async function fetchSheets(): Promise<ReportData> {
-  const response = await fetch("/api/sheets");
+  const response = await fetch("/api/sheets", {
+    credentials: "include",
+  });
   if (!response.ok) {
     throw new Error("Failed to fetch sheets");
   }
@@ -49,6 +51,7 @@ export async function createStudent(student: Omit<Student, "id">): Promise<Stude
     headers: {
       "Content-Type": "application/json",
     },
+    credentials: "include",
     body: JSON.stringify(student),
   });
   
@@ -65,6 +68,7 @@ export async function updateStudent(id: number, student: Partial<Student>): Prom
     headers: {
       "Content-Type": "application/json",
     },
+    credentials: "include",
     body: JSON.stringify(student),
   });
   
@@ -78,6 +82,7 @@ export async function updateStudent(id: number, student: Partial<Student>): Prom
 export async function deleteStudent(id: number): Promise<void> {
   const response = await fetch(`/api/students/${id}`, {
     method: "DELETE",
+    credentials: "include",
   });
   
   if (!response.ok) {
