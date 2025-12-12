@@ -26,7 +26,14 @@ export async function registerRoutes(
     if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
       req.session.isAuthenticated = true;
       req.session.username = username;
-      res.json({ success: true, message: "تم تسجيل الدخول بنجاح" });
+      req.session.save((err) => {
+        if (err) {
+          console.error("Session save error:", err);
+          res.status(500).json({ success: false, message: "حدث خطأ في حفظ الجلسة" });
+        } else {
+          res.json({ success: true, message: "تم تسجيل الدخول بنجاح" });
+        }
+      });
     } else {
       res.status(401).json({ success: false, message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
     }
