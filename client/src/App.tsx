@@ -10,8 +10,9 @@ import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 
 async function checkAuthStatus() {
+  const token = localStorage.getItem("auth_token");
   const response = await fetch("/api/auth/status", {
-    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!response.ok) {
     throw new Error("Failed to check auth status");

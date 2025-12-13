@@ -35,9 +35,14 @@ export interface ReportData {
   sheets: Sheet[];
 }
 
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem("auth_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export async function fetchSheets(): Promise<ReportData> {
   const response = await fetch("/api/sheets", {
-    credentials: "include",
+    headers: getAuthHeaders(),
   });
   if (!response.ok) {
     throw new Error("Failed to fetch sheets");
@@ -50,8 +55,8 @@ export async function createStudent(student: Omit<Student, "id">): Promise<Stude
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...getAuthHeaders(),
     },
-    credentials: "include",
     body: JSON.stringify(student),
   });
   
@@ -67,8 +72,8 @@ export async function updateStudent(id: number, student: Partial<Student>): Prom
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
+      ...getAuthHeaders(),
     },
-    credentials: "include",
     body: JSON.stringify(student),
   });
   
@@ -82,7 +87,7 @@ export async function updateStudent(id: number, student: Partial<Student>): Prom
 export async function deleteStudent(id: number): Promise<void> {
   const response = await fetch(`/api/students/${id}`, {
     method: "DELETE",
-    credentials: "include",
+    headers: getAuthHeaders(),
   });
   
   if (!response.ok) {

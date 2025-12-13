@@ -33,7 +33,8 @@ export default function Login() {
 
       const data = await response.json();
 
-      if (response.ok) {
+      if (response.ok && data.token) {
+        localStorage.setItem("auth_token", data.token);
         await queryClient.refetchQueries({ queryKey: ["auth-status"] });
         setLocation("/");
       } else {

@@ -2,16 +2,32 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertStudentSchema, insertTeacherSchema, insertSheetSchema } from "@shared/schema";
+import crypto from "crypto";
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 
+const tokens = new Map<string, { username: string; expiresAt: number }>();
+
+function generateToken(): string {
+  return crypto.randomBytes(32).toString("hex");
+}
+
 function requireAuth(req: Request, res: Response, next: NextFunction) {
-  if (req.session && req.session.isAuthenticated) {
-    next();
-  } else {
-    res.status(401).json({ success: false, message: "غير مصرح بالدخول" });
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ success: false, message: "غير مصرح بالدخول" });
   }
+  
+  const token = authHeader.substring(7);
+  const tokenData = tokens.get(token);
+  
+  if (!tokenData || tokenData.expiresAt < Date.now()) {
+    tokens.delete(token);
+    return res.status(401).json({ success: false, message: "انتهت صلاحية الجلسة" });
+  }
+  
+  next();
 }
 
 export async function registerRoutes(
@@ -24,16 +40,12 @@ export async function registerRoutes(
     const { username, password } = req.body;
     
     if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      req.session.isAuthenticated = true;
-      req.session.username = username;
-      req.session.save((err) => {
-        if (err) {
-          console.error("Session save error:", err);
-          res.status(500).json({ success: false, message: "حدث خطأ في حفظ الجلسة" });
-        } else {
-          res.json({ success: true, message: "تم تسجيل الدخول بنجاح" });
-        }
+      const token = generateToken();
+      tokens.set(token, {
+        username,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       });
+      res.json({ success: true, message: "تم تسجيل الدخول بنجاح", token });
     } else {
       res.status(401).json({ success: false, message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
     }
@@ -41,21 +53,30 @@ export async function registerRoutes(
 
   // Logout endpoint
   app.post("/api/logout", (req, res) => {
-    req.session.destroy((err) => {
-      if (err) {
-        res.status(500).json({ success: false, message: "حدث خطأ أثناء تسجيل الخروج" });
-      } else {
-        res.json({ success: true, message: "تم تسجيل الخروج بنجاح" });
-      }
-    });
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.substring(7);
+      tokens.delete(token);
+    }
+    res.json({ success: true, message: "تم تسجيل الخروج بنجاح" });
   });
 
   // Check auth status
   app.get("/api/auth/status", (req, res) => {
-    res.json({ 
-      isAuthenticated: req.session?.isAuthenticated || false,
-      username: req.session?.username || null
-    });
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.json({ isAuthenticated: false, username: null });
+    }
+    
+    const token = authHeader.substring(7);
+    const tokenData = tokens.get(token);
+    
+    if (!tokenData || tokenData.expiresAt < Date.now()) {
+      tokens.delete(token);
+      return res.json({ isAuthenticated: false, username: null });
+    }
+    
+    res.json({ isAuthenticated: true, username: tokenData.username });
   });
 
   // Get all sheets with their teachers and students (protected)
