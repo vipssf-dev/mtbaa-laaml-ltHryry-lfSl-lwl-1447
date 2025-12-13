@@ -35,7 +35,7 @@ export default function Login() {
 
       if (response.ok && data.token) {
         localStorage.setItem("auth_token", data.token);
-        await queryClient.refetchQueries({ queryKey: ["auth-status"] });
+        queryClient.setQueryData(["auth-status"], { isAuthenticated: true, username: username });
         setLocation("/");
       } else {
         setError(data.message || "فشل تسجيل الدخول");

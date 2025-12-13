@@ -62,10 +62,16 @@ export default function Dashboard() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/logout", { method: "POST" });
+      const token = localStorage.getItem("auth_token");
+      await fetch("/api/logout", { 
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      localStorage.removeItem("auth_token");
       queryClient.clear();
       setLocation("/login");
     } catch (error) {
+      localStorage.removeItem("auth_token");
       toast.error("حدث خطأ أثناء تسجيل الخروج");
     }
   };
