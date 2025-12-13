@@ -9,6 +9,16 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 
 const tokens = new Map<string, { username: string; expiresAt: number }>();
 
+function getUsername(req: Request): string {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.substring(7);
+    const tokenData = tokens.get(token);
+    return tokenData?.username || "unknown";
+  }
+  return "unknown";
+}
+
 function generateToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }
@@ -141,6 +151,18 @@ export async function registerRoutes(
     try {
       const validatedData = insertStudentSchema.parse(req.body);
       const newStudent = await storage.createStudent(validatedData);
+      
+      await storage.createVersionRecord({
+        entityType: "student",
+        entityId: newStudent.id,
+        action: "create",
+        previousData: null,
+        newData: newStudent,
+        changedBy: getUsername(req),
+        changedAt: new Date().toISOString(),
+        description: `إضافة طالب جديد: ${newStudent.name}`,
+      });
+      
       res.status(201).json(newStudent);
     } catch (error) {
       console.error("Error creating student:", error);
@@ -152,10 +174,25 @@ export async function registerRoutes(
   app.patch("/api/students/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const currentStudent = await storage.getStudentById(id);
+      
+      if (!currentStudent) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+      
       const updatedStudent = await storage.updateStudent(id, req.body);
       
-      if (!updatedStudent) {
-        return res.status(404).json({ error: "Student not found" });
+      if (updatedStudent) {
+        await storage.createVersionRecord({
+          entityType: "student",
+          entityId: id,
+          action: "update",
+          previousData: currentStudent,
+          newData: updatedStudent,
+          changedBy: getUsername(req),
+          changedAt: new Date().toISOString(),
+          description: `تعديل بيانات الطالب: ${currentStudent.name}`,
+        });
       }
       
       res.json(updatedStudent);
@@ -169,16 +206,70 @@ export async function registerRoutes(
   app.delete("/api/students/:id", requireAuth, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
+      const currentStudent = await storage.getStudentById(id);
+      
+      if (!currentStudent) {
+        return res.status(404).json({ error: "Student not found" });
+      }
+      
       const deleted = await storage.deleteStudent(id);
       
-      if (!deleted) {
-        return res.status(404).json({ error: "Student not found" });
+      if (deleted) {
+        await storage.createVersionRecord({
+          entityType: "student",
+          entityId: id,
+          action: "delete",
+          previousData: currentStudent,
+          newData: null,
+          changedBy: getUsername(req),
+          changedAt: new Date().toISOString(),
+          description: `حذف الطالب: ${currentStudent.name}`,
+        });
       }
       
       res.status(204).send();
     } catch (error) {
       console.error("Error deleting student:", error);
       res.status(500).json({ error: "Failed to delete student" });
+    }
+  });
+
+  // Version History endpoints
+  app.get("/api/versions", requireAuth, async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 50;
+      const history = await storage.getAllVersionHistory(limit);
+      res.json({ versions: history });
+    } catch (error) {
+      console.error("Error fetching version history:", error);
+      res.status(500).json({ error: "Failed to fetch version history" });
+    }
+  });
+
+  app.get("/api/versions/:entityType/:entityId", requireAuth, async (req, res) => {
+    try {
+      const { entityType, entityId } = req.params;
+      const history = await storage.getVersionHistory(entityType, parseInt(entityId));
+      res.json({ versions: history });
+    } catch (error) {
+      console.error("Error fetching entity version history:", error);
+      res.status(500).json({ error: "Failed to fetch version history" });
+    }
+  });
+
+  app.post("/api/versions/:id/revert", requireAuth, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const success = await storage.revertToVersion(id, getUsername(req));
+      
+      if (success) {
+        res.json({ success: true, message: "تم استعادة الإصدار بنجاح" });
+      } else {
+        res.status(400).json({ success: false, message: "فشل في استعادة الإصدار" });
+      }
+    } catch (error) {
+      console.error("Error reverting to version:", error);
+      res.status(500).json({ error: "Failed to revert to version" });
     }
   });
 

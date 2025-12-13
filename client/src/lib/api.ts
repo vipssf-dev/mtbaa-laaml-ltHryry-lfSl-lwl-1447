@@ -35,6 +35,18 @@ export interface ReportData {
   sheets: Sheet[];
 }
 
+export interface VersionHistory {
+  id: number;
+  entityType: string;
+  entityId: number;
+  action: string;
+  previousData: any;
+  newData: any;
+  changedBy: string;
+  changedAt: string;
+  description: string | null;
+}
+
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem("auth_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -93,4 +105,35 @@ export async function deleteStudent(id: number): Promise<void> {
   if (!response.ok) {
     throw new Error("Failed to delete student");
   }
+}
+
+export async function fetchVersionHistory(limit: number = 50): Promise<{ versions: VersionHistory[] }> {
+  const response = await fetch(`/api/versions?limit=${limit}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch version history");
+  }
+  return response.json();
+}
+
+export async function fetchEntityVersionHistory(entityType: string, entityId: number): Promise<{ versions: VersionHistory[] }> {
+  const response = await fetch(`/api/versions/${entityType}/${entityId}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to fetch entity version history");
+  }
+  return response.json();
+}
+
+export async function revertToVersion(versionId: number): Promise<{ success: boolean; message: string }> {
+  const response = await fetch(`/api/versions/${versionId}/revert`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error("Failed to revert to version");
+  }
+  return response.json();
 }

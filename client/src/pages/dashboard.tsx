@@ -17,7 +17,8 @@ import {
   ArrowRight,
   Plus,
   Loader2,
-  LogOut
+  LogOut,
+  History
 } from "lucide-react";
 import { format } from "date-fns";
 import { arSA } from "date-fns/locale";
@@ -250,6 +251,16 @@ export default function Dashboard() {
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" className="text-gray-500">
             <Bell className="w-5 h-5" />
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="gap-2 text-purple-600 border-purple-200 hover:bg-purple-50 hover:text-purple-700"
+            onClick={() => setLocation("/history")}
+            data-testid="button-history"
+          >
+            <History className="w-4 h-4" />
+            سجل التغييرات
           </Button>
           <Button 
             variant="outline" 

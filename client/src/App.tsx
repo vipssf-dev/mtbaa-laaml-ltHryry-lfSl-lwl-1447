@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
+import VersionHistory from "@/pages/version-history";
 
 async function checkAuthStatus() {
   const token = localStorage.getItem("auth_token");
@@ -47,6 +48,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/history">
+        {() => <ProtectedRoute component={VersionHistory} />}
+      </Route>
       <Route path="/">
         {() => <ProtectedRoute component={Dashboard} />}
       </Route>
