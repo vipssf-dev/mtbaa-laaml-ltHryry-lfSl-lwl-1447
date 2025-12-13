@@ -46,3 +46,20 @@ export const sheets = pgTable("sheets", {
 export const insertSheetSchema = createInsertSchema(sheets).omit({ id: true });
 export type InsertSheet = z.infer<typeof insertSheetSchema>;
 export type Sheet = typeof sheets.$inferSelect;
+
+// Version history table for tracking changes
+export const versionHistory = pgTable("version_history", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(), // 'student', 'teacher', 'sheet'
+  entityId: integer("entity_id").notNull(),
+  action: text("action").notNull(), // 'create', 'update', 'delete'
+  previousData: jsonb("previous_data"),
+  newData: jsonb("new_data"),
+  changedBy: text("changed_by").notNull(),
+  changedAt: text("changed_at").notNull(),
+  description: text("description"),
+});
+
+export const insertVersionHistorySchema = createInsertSchema(versionHistory).omit({ id: true });
+export type InsertVersionHistory = z.infer<typeof insertVersionHistorySchema>;
+export type VersionHistory = typeof versionHistory.$inferSelect;
