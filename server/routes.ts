@@ -3,6 +3,39 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertStudentSchema, insertTeacherSchema, insertSheetSchema } from "@shared/schema";
 import crypto from "crypto";
+import reportData from "../client/src/data/report-data.json";
+
+function transformReportDataToApiFormat() {
+  let studentIdCounter = 1;
+  let teacherIdCounter = 1;
+  
+  return reportData.sheets.map((sheet, sheetIndex) => ({
+    id: sheetIndex + 1,
+    name: sheet.name,
+    teachers: sheet.teachers.map((teacher) => {
+      const teacherId = teacherIdCounter++;
+      return {
+        id: teacherId,
+        name: teacher.name,
+        sheetId: sheetIndex + 1,
+        portfolio: teacher.portfolio,
+        students: teacher.students
+          .filter(s => s.name && s.name.trim() !== "")
+          .map((student) => ({
+            id: studentIdCounter++,
+            name: student.name,
+            class: student.class,
+            type: student.type,
+            count: student.count,
+            accuracy: student.accuracy,
+            followUp: student.followUp,
+            reinforcement: student.reinforcement,
+            teacherId: teacherId,
+          })),
+      };
+    }),
+  }));
+}
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
@@ -94,6 +127,12 @@ export async function registerRoutes(
     try {
       const allSheets = await storage.getAllSheets();
       
+      if (!allSheets || allSheets.length === 0) {
+        console.log("Database empty, using JSON fallback data");
+        const fallbackData = transformReportDataToApiFormat();
+        return res.json({ sheets: fallbackData });
+      }
+      
       const sheetsWithData = await Promise.all(
         allSheets.map(async (sheet) => {
           const teachersData = await storage.getTeachersBySheetId(sheet.id);
@@ -117,8 +156,9 @@ export async function registerRoutes(
       
       res.json({ sheets: sheetsWithData });
     } catch (error) {
-      console.error("Error fetching sheets:", error);
-      res.status(500).json({ error: "Failed to fetch sheets" });
+      console.error("Error fetching sheets, using fallback:", error);
+      const fallbackData = transformReportDataToApiFormat();
+      res.json({ sheets: fallbackData });
     }
   });
 
