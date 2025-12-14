@@ -89,8 +89,8 @@ export async function registerRoutes(
     res.json({ isAuthenticated: true, username: tokenData.username });
   });
 
-  // Get all sheets with their teachers and students (protected)
-  app.get("/api/sheets", requireAuth, async (req, res) => {
+  // Get all sheets with their teachers and students
+  app.get("/api/sheets", async (req, res) => {
     try {
       const allSheets = await storage.getAllSheets();
       
@@ -235,7 +235,7 @@ export async function registerRoutes(
   });
 
   // Version History endpoints
-  app.get("/api/versions", requireAuth, async (req, res) => {
+  app.get("/api/versions", async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 50;
       const history = await storage.getAllVersionHistory(limit);
