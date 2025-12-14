@@ -53,9 +53,7 @@ function getAuthHeaders(): HeadersInit {
 }
 
 export async function fetchSheets(): Promise<ReportData> {
-  const response = await fetch("/api/sheets", {
-    headers: getAuthHeaders(),
-  });
+  const response = await fetch("/api/sheets");
   if (!response.ok) {
     throw new Error("Failed to fetch sheets");
   }

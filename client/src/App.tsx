@@ -48,12 +48,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      <Route path="/history">
-        {() => <ProtectedRoute component={VersionHistory} />}
-      </Route>
-      <Route path="/">
-        {() => <ProtectedRoute component={Dashboard} />}
-      </Route>
+      <Route path="/history" component={VersionHistory} />
+      <Route path="/" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
   );
