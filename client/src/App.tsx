@@ -55,13 +55,29 @@ function Router() {
   );
 }
 
+function Footer() {
+  return (
+    <footer className="bg-gray-800 text-white py-4 mt-auto" dir="rtl">
+      <div className="container mx-auto px-4 text-center">
+        <p className="text-sm mb-1">© 1447 مدرسة الرياض الابتدائية</p>
+        <p className="text-xs text-gray-400">تصميم وتطوير: صالح سفر الغامدي</p>
+      </div>
+    </footer>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <SonnerToaster position="top-center" richColors />
-        <Router />
+        <div className="min-h-screen flex flex-col">
+          <Toaster />
+          <SonnerToaster position="top-center" richColors />
+          <div className="flex-1">
+            <Router />
+          </div>
+          <Footer />
+        </div>
       </TooltipProvider>
     </QueryClientProvider>
   );
