@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Lock, User } from "lucide-react";
-import logo from "../assets/logo.jpg";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -51,9 +50,6 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-gray-100 flex items-center justify-center p-4" dir="rtl">
       <Card className="w-full max-w-md shadow-xl border-0">
         <CardHeader className="text-center space-y-4 pb-2">
-          <div className="flex justify-center">
-            <img src={logo} alt="الهيئة الملكية للجبيل وينبع" className="h-20 w-auto object-contain" />
-          </div>
           <CardTitle className="text-2xl font-bold text-gray-900">
             نظام متابعة الأعمال الكتابية
           </CardTitle>

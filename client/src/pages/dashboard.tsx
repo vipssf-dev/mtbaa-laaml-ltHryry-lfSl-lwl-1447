@@ -52,7 +52,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import * as XLSX from "xlsx";
-import logo from "../assets/logo.jpg";
 import * as api from "@/lib/api";
 
 export default function Dashboard() {
@@ -239,8 +238,6 @@ export default function Dashboard() {
       {/* Top Navigation - Hidden in Print */}
       <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-10 shadow-sm print:hidden">
         <div className="flex items-center gap-3">
-          <img src={logo} alt="الهيئة الملكية للجبيل وينبع" className="h-12 w-auto object-contain" />
-          <div className="w-px h-8 bg-gray-200 mx-2 hidden md:block"></div>
           <div>
             <h1 className="font-bold text-gray-900 leading-tight">متابعة الأعمال الكتابية</h1>
             <p className="text-xs text-gray-500">مدرسة الرياض الابتدائية</p>

@@ -9,6 +9,8 @@ import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Login from "@/pages/login";
 import VersionHistory from "@/pages/version-history";
+import DFDArabic from "@/pages/dfd-arabic";
+import DFDEnglish from "@/pages/dfd-english";
 
 async function checkAuthStatus() {
   const token = localStorage.getItem("auth_token");
@@ -49,6 +51,8 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/history" component={VersionHistory} />
+      <Route path="/dfd-ar" component={DFDArabic} />
+      <Route path="/dfd-en" component={DFDEnglish} />
       <Route path="/" component={Dashboard} />
       <Route component={NotFound} />
     </Switch>
@@ -66,18 +70,27 @@ function Footer() {
   );
 }
 
+function AppContent() {
+  const [location] = useLocation();
+  const isDFDPage = location.startsWith('/dfd-');
+  
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Toaster />
+      <SonnerToaster position="top-center" richColors />
+      <div className="flex-1">
+        <Router />
+      </div>
+      {!isDFDPage && <Footer />}
+    </div>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="min-h-screen flex flex-col">
-          <Toaster />
-          <SonnerToaster position="top-center" richColors />
-          <div className="flex-1">
-            <Router />
-          </div>
-          <Footer />
-        </div>
+        <AppContent />
       </TooltipProvider>
     </QueryClientProvider>
   );
