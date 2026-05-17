@@ -48,9 +48,28 @@ export interface VersionHistory {
   description: string | null;
 }
 
+export class AuthError extends Error {
+  constructor() {
+    super("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً");
+    this.name = "AuthError";
+  }
+}
+
 function getAuthHeaders(): HeadersInit {
   const token = localStorage.getItem("auth_token");
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (response.status === 401) {
+    localStorage.removeItem("auth_token");
+    throw new AuthError();
+  }
+  if (!response.ok) {
+    const text = await response.text().catch(() => "");
+    throw new Error(text || `طلب فاشل: ${response.status}`);
+  }
+  return response.json();
 }
 
 export async function fetchSheets(semester: string = "1"): Promise<ReportData> {
@@ -70,12 +89,7 @@ export async function createStudent(student: Omit<Student, "id">): Promise<Stude
     },
     body: JSON.stringify(student),
   });
-  
-  if (!response.ok) {
-    throw new Error("Failed to create student");
-  }
-  
-  return response.json();
+  return handleResponse<Student>(response);
 }
 
 export async function updateStudent(id: number, student: Partial<Student>): Promise<Student> {
@@ -87,12 +101,7 @@ export async function updateStudent(id: number, student: Partial<Student>): Prom
     },
     body: JSON.stringify(student),
   });
-  
-  if (!response.ok) {
-    throw new Error("Failed to update student");
-  }
-  
-  return response.json();
+  return handleResponse<Student>(response);
 }
 
 export async function deleteStudent(id: number): Promise<void> {
@@ -100,7 +109,10 @@ export async function deleteStudent(id: number): Promise<void> {
     method: "DELETE",
     headers: getAuthHeaders(),
   });
-  
+  if (response.status === 401) {
+    localStorage.removeItem("auth_token");
+    throw new AuthError();
+  }
   if (!response.ok) {
     throw new Error("Failed to delete student");
   }
@@ -131,8 +143,5 @@ export async function revertToVersion(versionId: number): Promise<{ success: boo
     method: "POST",
     headers: getAuthHeaders(),
   });
-  if (!response.ok) {
-    throw new Error("Failed to revert to version");
-  }
-  return response.json();
+  return handleResponse<{ success: boolean; message: string }>(response);
 }

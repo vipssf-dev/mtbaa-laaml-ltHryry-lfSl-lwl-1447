@@ -53,6 +53,7 @@ import { Label } from "@/components/ui/label";
 
 import * as XLSX from "xlsx";
 import * as api from "@/lib/api";
+import { AuthError } from "@/lib/api";
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
@@ -107,6 +108,18 @@ export default function Dashboard() {
     }
   }, [reportData, activeSheetName]);
 
+  const handleAuthError = (error: unknown) => {
+    if (error instanceof AuthError) {
+      toast.error("انتهت صلاحية الجلسة، سيتم توجيهك لتسجيل الدخول");
+      setTimeout(() => {
+        queryClient.clear();
+        setLocation("/login");
+      }, 1500);
+      return true;
+    }
+    return false;
+  };
+
   // Create student mutation
   const createStudentMutation = useMutation({
     mutationFn: api.createStudent,
@@ -125,8 +138,10 @@ export default function Dashboard() {
       });
       setSelectedTeacherForEntry("");
     },
-    onError: () => {
-      toast.error("حدث خطأ أثناء إضافة المتابعة");
+    onError: (error) => {
+      if (!handleAuthError(error)) {
+        toast.error("حدث خطأ أثناء إضافة المتابعة، تأكد من ملء جميع الحقول");
+      }
     },
   });
 
@@ -555,8 +570,6 @@ export default function Dashboard() {
 function TeacherReportCard({ teacher, semesterLabel }: { teacher: api.Teacher; semesterLabel: string }) {
   const validStudents = teacher.students?.filter((s: any) => s.name && s.name.trim() !== "") || [];
 
-  if (validStudents.length === 0) return null;
-
   return (
     <Card className="teacher-card border-none shadow-md overflow-hidden flex flex-col h-full ring-1 ring-black/5">
       <div className="bg-gradient-to-l from-primary/5 to-transparent border-b border-primary/10 p-5 flex items-center justify-between">
@@ -579,44 +592,54 @@ function TeacherReportCard({ teacher, semesterLabel }: { teacher: api.Teacher; s
       
       <CardContent className="p-0 flex-1 flex flex-col">
         {/* Students Table */}
-        <div className="overflow-x-auto flex-1">
-          <Table>
-            <TableHeader className="bg-gray-50/80 backdrop-blur supports-[backdrop-filter]:bg-gray-50/50 sticky top-0 z-10">
-              <TableRow className="border-gray-100">
-                <TableHead className="text-right font-bold w-[50px] text-xs uppercase text-gray-500">م</TableHead>
-                <TableHead className="text-right font-bold min-w-[140px] text-xs uppercase text-gray-500">اسم الطالب</TableHead>
-                <TableHead className="text-right font-bold text-xs uppercase text-gray-500">الفصل</TableHead>
-                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">نوع العينة</TableHead>
-                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">العدد</TableHead>
-                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">الدقة</TableHead>
-                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">المتابعة</TableHead>
-                <TableHead className="text-center font-bold text-xs uppercase text-gray-500">التعزيز</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {validStudents.map((student) => (
-                <TableRow key={student.id} className="hover:bg-gray-50/50 border-gray-50">
-                  <TableCell className="font-medium text-gray-400 text-xs">{student.id}</TableCell>
-                  <TableCell className="font-semibold text-gray-700 text-sm">{student.name}</TableCell>
-                  <TableCell className="text-gray-500 text-sm">{student.class}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="secondary" className="font-normal bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs border-none shadow-none">{student.type}</Badge>
-                  </TableCell>
-                  <TableCell className="text-center text-sm text-gray-600">{student.count}</TableCell>
-                  <TableCell className="text-center">
-                    <StatusBadge status={student.accuracy} />
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <StatusBadge status={student.followUp} />
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <StatusBadge status={student.reinforcement} />
-                  </TableCell>
+        {validStudents.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center flex-1">
+            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mb-3">
+              <Plus className="w-6 h-6 text-gray-400" />
+            </div>
+            <p className="text-sm font-medium text-gray-500">لا توجد متابعات بعد</p>
+            <p className="text-xs text-gray-400 mt-1">استخدم زر "إضافة متابعة جديدة" لإدخال البيانات</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto flex-1">
+            <Table>
+              <TableHeader className="bg-gray-50/80 backdrop-blur supports-[backdrop-filter]:bg-gray-50/50 sticky top-0 z-10">
+                <TableRow className="border-gray-100">
+                  <TableHead className="text-right font-bold w-[50px] text-xs uppercase text-gray-500">م</TableHead>
+                  <TableHead className="text-right font-bold min-w-[140px] text-xs uppercase text-gray-500">اسم الطالب</TableHead>
+                  <TableHead className="text-right font-bold text-xs uppercase text-gray-500">الفصل</TableHead>
+                  <TableHead className="text-center font-bold text-xs uppercase text-gray-500">نوع العينة</TableHead>
+                  <TableHead className="text-center font-bold text-xs uppercase text-gray-500">العدد</TableHead>
+                  <TableHead className="text-center font-bold text-xs uppercase text-gray-500">الدقة</TableHead>
+                  <TableHead className="text-center font-bold text-xs uppercase text-gray-500">المتابعة</TableHead>
+                  <TableHead className="text-center font-bold text-xs uppercase text-gray-500">التعزيز</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {validStudents.map((student) => (
+                  <TableRow key={student.id} className="hover:bg-gray-50/50 border-gray-50">
+                    <TableCell className="font-medium text-gray-400 text-xs">{student.id}</TableCell>
+                    <TableCell className="font-semibold text-gray-700 text-sm">{student.name}</TableCell>
+                    <TableCell className="text-gray-500 text-sm">{student.class}</TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="secondary" className="font-normal bg-gray-100 text-gray-600 hover:bg-gray-200 text-xs border-none shadow-none">{student.type}</Badge>
+                    </TableCell>
+                    <TableCell className="text-center text-sm text-gray-600">{student.count}</TableCell>
+                    <TableCell className="text-center">
+                      <StatusBadge status={student.accuracy} />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <StatusBadge status={student.followUp} />
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <StatusBadge status={student.reinforcement} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {/* Portfolio Summary Section */}
         {teacher.portfolio && (
