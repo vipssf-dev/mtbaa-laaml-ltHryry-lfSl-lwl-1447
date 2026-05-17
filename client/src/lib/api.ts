@@ -28,6 +28,7 @@ export interface Teacher {
 export interface Sheet {
   id: number;
   name: string;
+  semester: string;
   teachers?: Teacher[];
 }
 
@@ -52,8 +53,8 @@ function getAuthHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export async function fetchSheets(): Promise<ReportData> {
-  const response = await fetch("/api/sheets");
+export async function fetchSheets(semester: string = "1"): Promise<ReportData> {
+  const response = await fetch(`/api/sheets?semester=${semester}`);
   if (!response.ok) {
     throw new Error("Failed to fetch sheets");
   }

@@ -58,6 +58,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const [activeSheetName, setActiveSheetName] = useState<string>("");
+  const [activeSemester, setActiveSemester] = useState<string>("1");
 
   const handleLogout = async () => {
     try {
@@ -87,13 +88,19 @@ export default function Dashboard() {
   });
   const [selectedTeacherForEntry, setSelectedTeacherForEntry] = useState<string>("");
 
-  // Fetch data from API
+  // Fetch data from API based on active semester
   const { data: reportData, isLoading } = useQuery({
-    queryKey: ["sheets"],
-    queryFn: api.fetchSheets,
+    queryKey: ["sheets", activeSemester],
+    queryFn: () => api.fetchSheets(activeSemester),
   });
 
-  // Set active sheet on first load
+  // Reset active sheet when semester changes
+  useEffect(() => {
+    setActiveSheetName("");
+    setActiveTeacherName("all");
+  }, [activeSemester]);
+
+  // Set active sheet on first load / semester change
   useEffect(() => {
     if (reportData && reportData.sheets.length > 0 && !activeSheetName) {
       setActiveSheetName(reportData.sheets[0].name);
@@ -104,7 +111,7 @@ export default function Dashboard() {
   const createStudentMutation = useMutation({
     mutationFn: api.createStudent,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sheets"] });
+      queryClient.invalidateQueries({ queryKey: ["sheets", activeSemester] });
       toast.success("تمت إضافة المتابعة بنجاح");
       setIsDialogOpen(false);
       setNewEntry({
@@ -139,6 +146,10 @@ export default function Dashboard() {
     setActiveTeacherName("all");
   };
 
+  const handleSemesterSwitch = (sem: string) => {
+    setActiveSemester(sem);
+  };
+
   const handleSaveEntry = () => {
     if (!selectedTeacherForEntry || !newEntry.name) return;
 
@@ -157,18 +168,12 @@ export default function Dashboard() {
   const handleExport = () => {
     if (!currentSheet || !currentSheet.teachers) return;
 
-    // Create a new workbook
     const wb = XLSX.utils.book_new();
-
-    // Prepare data for export
-    // We want a flat structure: Teacher Name | Student Name | Class | ...
     const exportData: any[] = [];
     
-    // Add Header Row
     exportData.push(["المعلم", "اسم الطالب", "الفصل", "نوع العينة", "عدد الأعمال", "دقة التصويب", "متابعة التصحيح", "التعزيز"]);
 
     currentSheet.teachers.forEach(teacher => {
-      // Add Students
       teacher.students?.forEach((student: any) => {
         if (student.name) {
           exportData.push([
@@ -183,23 +188,19 @@ export default function Dashboard() {
           ]);
         }
       });
-      // Add Empty Row for separation
       exportData.push([]);
     });
 
-    // Create worksheet
     const ws = XLSX.utils.aoa_to_sheet(exportData);
-
-    // Add worksheet to workbook
     XLSX.utils.book_append_sheet(wb, ws, currentSheet.name);
-
-    // Save file
-    XLSX.writeFile(wb, `تقرير_متابعة_${currentSheet.name}_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+    XLSX.writeFile(wb, `تقرير_متابعة_${currentSheet.name}_الفصل${activeSemester}_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
   };
 
   const handlePrint = () => {
     window.print();
   };
+
+  const semesterLabel = activeSemester === "1" ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني";
 
   // Show loading state
   if (isLoading) {
@@ -227,7 +228,7 @@ export default function Dashboard() {
       <div className="print-only-header hidden">
         <div className="text-right">
           <h1 className="text-2xl font-bold text-black">تقرير متابعة الأعمال الكتابية</h1>
-          <p className="text-sm text-gray-600">الفصل الدراسي الأول 1447 هـ</p>
+          <p className="text-sm text-gray-600">{semesterLabel} 1447 هـ</p>
         </div>
         <div className="text-left">
           <p className="text-sm font-bold">مدرسة الرياض الابتدائية</p>
@@ -300,6 +301,32 @@ export default function Dashboard() {
             </div>
           </div>
 
+          {/* Semester Switcher - Hidden in Print */}
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-2 flex items-center gap-2 print:hidden w-fit">
+            <button
+              onClick={() => handleSemesterSwitch("1")}
+              data-testid="button-semester-1"
+              className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                activeSemester === "1"
+                  ? "bg-primary text-white shadow-md"
+                  : "text-gray-500 hover:bg-gray-50"
+              }`}
+            >
+              الفصل الأول 1447
+            </button>
+            <button
+              onClick={() => handleSemesterSwitch("2")}
+              data-testid="button-semester-2"
+              className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                activeSemester === "2"
+                  ? "bg-primary text-white shadow-md"
+                  : "text-gray-500 hover:bg-gray-50"
+              }`}
+            >
+              الفصل الثاني 1447
+            </button>
+          </div>
+
           {/* Department Selector (Tabs) - Hidden in Print */}
           <div className="space-y-4 print:hidden">
              <label className="text-sm font-medium text-gray-700 block">اختر التخصص / القسم:</label>
@@ -370,7 +397,7 @@ export default function Dashboard() {
                     <DialogHeader>
                       <DialogTitle>إضافة متابعة جديدة</DialogTitle>
                       <DialogDescription>
-                        إضافة سجل متابعة جديد لطالب في هذا الفصل.
+                        إضافة سجل متابعة جديد لطالب في {semesterLabel}.
                       </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -507,7 +534,7 @@ export default function Dashboard() {
               {/* Teachers Grid */}
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 print:block print:gap-0">
                 {filteredTeachers.map((teacher, idx) => (
-                  <TeacherReportCard key={`${teacher.name}-${idx}`} teacher={teacher} />
+                  <TeacherReportCard key={`${teacher.name}-${idx}`} teacher={teacher} semesterLabel={semesterLabel} />
                 ))}
                 
                 {filteredTeachers.length === 0 && (
@@ -525,8 +552,7 @@ export default function Dashboard() {
   );
 }
 
-function TeacherReportCard({ teacher }: { teacher: api.Teacher }) {
-  // Filter out empty students rows
+function TeacherReportCard({ teacher, semesterLabel }: { teacher: api.Teacher; semesterLabel: string }) {
   const validStudents = teacher.students?.filter((s: any) => s.name && s.name.trim() !== "") || [];
 
   if (validStudents.length === 0) return null;
@@ -542,15 +568,7 @@ function TeacherReportCard({ teacher }: { teacher: api.Teacher }) {
             <p className="text-xs text-primary font-bold uppercase tracking-wider mb-0.5">المعلم</p>
             <div className="flex items-center gap-3">
               <h3 className="text-lg font-bold text-gray-900 leading-tight">{teacher.name}</h3>
-              <Select defaultValue="term1">
-                <SelectTrigger className="h-7 w-[140px] text-xs bg-white/50 border-primary/20">
-                  <SelectValue placeholder="الفصل الدراسي" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="term1">الفصل الدراسي الأول</SelectItem>
-                  <SelectItem value="term2">الفصل الدراسي الثاني</SelectItem>
-                </SelectContent>
-              </Select>
+              <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded-full">{semesterLabel}</span>
             </div>
           </div>
         </div>

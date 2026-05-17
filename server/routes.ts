@@ -5,13 +5,14 @@ import { insertStudentSchema, insertTeacherSchema, insertSheetSchema } from "@sh
 import crypto from "crypto";
 import reportData from "../client/src/data/report-data.json";
 
-function transformReportDataToApiFormat() {
+function transformReportDataToApiFormat(semester: string = "1") {
   let studentIdCounter = 1;
   let teacherIdCounter = 1;
-  
+
   return reportData.sheets.map((sheet, sheetIndex) => ({
     id: sheetIndex + 1,
     name: sheet.name,
+    semester,
     teachers: sheet.teachers.map((teacher) => {
       const teacherId = teacherIdCounter++;
       return {
@@ -124,12 +125,13 @@ export async function registerRoutes(
 
   // Get all sheets with their teachers and students
   app.get("/api/sheets", async (req, res) => {
+    const semester = (req.query.semester as string) || "1";
     try {
-      const allSheets = await storage.getAllSheets();
+      const allSheets = await storage.getAllSheets(semester);
       
       if (!allSheets || allSheets.length === 0) {
-        console.log("Database empty, using JSON fallback data");
-        const fallbackData = transformReportDataToApiFormat();
+        console.log(`Database empty for semester ${semester}, using JSON fallback data`);
+        const fallbackData = transformReportDataToApiFormat(semester);
         return res.json({ sheets: fallbackData });
       }
       
@@ -157,7 +159,7 @@ export async function registerRoutes(
       res.json({ sheets: sheetsWithData });
     } catch (error) {
       console.error("Error fetching sheets, using fallback:", error);
-      const fallbackData = transformReportDataToApiFormat();
+      const fallbackData = transformReportDataToApiFormat(semester);
       res.json({ sheets: fallbackData });
     }
   });

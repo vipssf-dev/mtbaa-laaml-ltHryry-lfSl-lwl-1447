@@ -40,7 +40,8 @@ export type Teacher = typeof teachers.$inferSelect;
 // Sheets (Subjects) table
 export const sheets = pgTable("sheets", {
   id: serial("id").primaryKey(),
-  name: text("name").notNull().unique(),
+  name: text("name").notNull(),
+  semester: text("semester").notNull().default("1"),
 });
 
 export const insertSheetSchema = createInsertSchema(sheets).omit({ id: true });

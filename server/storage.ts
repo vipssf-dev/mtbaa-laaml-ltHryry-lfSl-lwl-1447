@@ -17,7 +17,7 @@ import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   // Sheets
-  getAllSheets(): Promise<Sheet[]>;
+  getAllSheets(semester?: string): Promise<Sheet[]>;
   getSheetById(id: number): Promise<Sheet | undefined>;
   createSheet(sheet: InsertSheet): Promise<Sheet>;
 
@@ -44,8 +44,8 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   // Sheets
-  async getAllSheets(): Promise<Sheet[]> {
-    return await db.select().from(sheets);
+  async getAllSheets(semester: string = "1"): Promise<Sheet[]> {
+    return await db.select().from(sheets).where(eq(sheets.semester, semester));
   }
 
   async getSheetById(id: number): Promise<Sheet | undefined> {
