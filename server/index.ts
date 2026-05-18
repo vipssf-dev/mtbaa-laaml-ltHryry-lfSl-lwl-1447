@@ -105,6 +105,15 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Apply schema migrations automatically so production DB is always up to date
+  try {
+    const { execSync } = await import("child_process");
+    execSync("npx drizzle-kit push --force", { stdio: "pipe" });
+    console.log("Database schema is up to date");
+  } catch (e: any) {
+    console.warn("Schema push warning (non-fatal):", e?.stderr?.toString?.() || e?.message);
+  }
+
   await autoSeedIfEmpty();
   await registerRoutes(httpServer, app);
 
