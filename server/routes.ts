@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertStudentSchema, insertTeacherSchema, insertSheetSchema } from "@shared/schema";
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import reportData from "../client/src/data/report-data.json";
 
 function transformReportDataToApiFormat(semester: string = "1") {
@@ -41,7 +43,35 @@ function transformReportDataToApiFormat(semester: string = "1") {
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
 
-const tokens = new Map<string, { username: string; expiresAt: number }>();
+// ── Persistent token store (survives server restarts) ──────────────────────
+const TOKENS_FILE = path.join(process.cwd(), ".tokens.json");
+
+type TokenData = { username: string; expiresAt: number };
+
+function loadTokens(): Map<string, TokenData> {
+  try {
+    if (fs.existsSync(TOKENS_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(TOKENS_FILE, "utf8"));
+      const now = Date.now();
+      // Filter out expired tokens on load
+      const valid = Object.entries(raw as Record<string, TokenData>)
+        .filter(([, v]) => v.expiresAt > now);
+      return new Map(valid);
+    }
+  } catch {}
+  return new Map();
+}
+
+function saveTokens(map: Map<string, TokenData>) {
+  try {
+    const obj: Record<string, TokenData> = {};
+    map.forEach((v, k) => { obj[k] = v; });
+    fs.writeFileSync(TOKENS_FILE, JSON.stringify(obj), "utf8");
+  } catch {}
+}
+
+const tokens: Map<string, TokenData> = loadTokens();
+console.log(`Loaded ${tokens.size} active session(s) from disk`);
 
 function getUsername(req: Request): string {
   const authHeader = req.headers.authorization;
@@ -87,8 +117,9 @@ export async function registerRoutes(
       const token = generateToken();
       tokens.set(token, {
         username,
-        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days
       });
+      saveTokens(tokens);
       res.json({ success: true, message: "تم تسجيل الدخول بنجاح", token });
     } else {
       res.status(401).json({ success: false, message: "اسم المستخدم أو كلمة المرور غير صحيحة" });
@@ -101,6 +132,7 @@ export async function registerRoutes(
     if (authHeader && authHeader.startsWith("Bearer ")) {
       const token = authHeader.substring(7);
       tokens.delete(token);
+      saveTokens(tokens);
     }
     res.json({ success: true, message: "تم تسجيل الخروج بنجاح" });
   });
